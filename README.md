@@ -1,68 +1,87 @@
-# WhatsApp Bot + Dashboard
+# 🔊 WhatsApp Sound Sticker Bot
 
-Express + Baileys backend, React/Vite/Tailwind dashboard, real-time sync over Socket.io.
+WhatsApp bot that turns a video into a **sound sticker** (animated sticker + audio), built on
+[alkhrzmy/wa-sound-sticker](https://github.com/alkhrzmy/wa-sound-sticker) + Baileys 7.
 
-## Structure
-```
-whatsapp-bot-dashboard/
-├── backend/
-│   ├── package.json
-│   ├── .env.example
-│   └── src/
-│       ├── index.js            # Express + Socket.io server, REST API, auth
-│       ├── config.js           # .env parsing
-│       ├── logger.js           # log ring-buffer, text file, and dashboard stream
-│       ├── whatsapp.js         # Baileys connection, session, reconnect logic
-│       ├── commandHandler.js   # prefix parsing, permission checks, routing
-│       ├── commands/
-│       │   ├── index.js        # command registry (name + aliases)
-│       │   ├── general.js      # menu ping info owner alive id runtime
-│       │   ├── music.js        # song lyrics and YouTube-to-MP3 conversion
-│       │   ├── group.js        # kick add promote demote mute unmute tagall
-│       │   └── utility.js      # weather calc joke quote reveal
-│       └── utils/
-│           ├── helpers.js
-│           └── calculator.js   # eval-free math parser
-└── frontend/
-    ├── package.json  vite.config.js  tailwind.config.js  postcss.config.js
-    ├── index.html  .env.example
-    └── src/
-        ├── main.jsx  App.jsx  index.css
-        ├── hooks/useBotSocket.js
-        └── components/ Login StatusCard QRCard Controls StatsCards LogsTerminal
-```
+- **Frontend:** React + Vite + Tailwind CSS (dashboard: QR / pairing code, status, stats, logs)
+- **Backend:** Express.js + Baileys (the bot itself)
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `.as` | Reply to a **video** with `.as` → bot sends back a sound sticker |
+| `.as 5` | Same, but only the first 5 seconds (max 10) |
+| `.as contain` | Same, but don't crop to square |
+| `.alive` | Shows that the bot is running (uptime, memory, stats) |
+| `.public on` | Allows anyone to use bot commands (owner-only command) |
+| `.public off` | Restricts bot commands to the linked account (owner-only command) |
+
+You can also send a video with `.as` as its caption.
+
+## Requirements
+
+- Node.js **20+**
+- **ffmpeg** and **ffprobe** on your `PATH`
+  - Ubuntu/Debian: `sudo apt install ffmpeg`
+  - macOS: `brew install ffmpeg`
+  - Windows: `winget install ffmpeg`
+- Git (the sticker library is installed straight from GitHub)
 
 ## Setup
-Requirements: Node.js 20+ and git (Baileys pulls a dependency from GitHub).
 
 ```bash
-# 1. Backend
-cd backend
-npm install
-cp .env.example .env      # then edit it (token, owner number, ...)
-npm run dev               # or: npm start
-
-# 2. Frontend (new terminal)
-cd frontend
-npm install
-cp .env.example .env
-npm run dev               # http://localhost:5173
+npm run install:all          # installs server + client
+cp server/.env.example server/.env   # edit if you want (name, prefix, password…)
 ```
 
-Open the dashboard, enter your `DASHBOARD_TOKEN`, scan the QR code with
-WhatsApp › Settings › Linked devices. The session is stored in `backend/auth_session/`
-so later restarts reconnect without a QR.
-Backend logs are appended to `backend/logs.txt` while the server is running.
+### Development (hot reload)
 
-### Single-process production run
 ```bash
-cd frontend && npm run build        # leave VITE_API_URL empty in .env first
-cd ../backend && npm start          # serves the dashboard at http://localhost:3001
+npm run dev:server   # terminal 1 → http://localhost:3001
+npm run dev:client   # terminal 2 → http://localhost:5173  (open this)
 ```
-Put it behind HTTPS (e.g. a reverse proxy) before exposing it to the internet.
+
+### Production (single server)
+
+```bash
+npm start            # builds the React app, then Express serves everything on :3001
+```
+
+Open the dashboard, then link WhatsApp using **either**:
+
+1. **QR code** → WhatsApp → Linked devices → Link a device → scan, or
+2. **Pairing code** → enter your number (e.g. `94771234567`) → WhatsApp → Linked devices →
+   Link a device → *Link with phone number instead* → type the 8-character code.
+
+The session is saved in `server/auth/` so you only link once.
+
+## Config (`server/.env`)
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `PORT` | `3001` | |
+| `BOT_NAME` | `Sound Sticker Bot` | Shown in `.alive` and dashboard |
+| `BOT_PREFIX` | `.` | Command prefix |
+| `STICKER_PACK_NAME` / `STICKER_PUBLISHER` | | Sticker metadata |
+| `OWNER_ONLY` | `false` | `true` → only your own number can use commands |
+| `MAX_DURATION_SEC` | `10` | WhatsApp sound-sticker cap is 10 s |
+| `MAX_VIDEO_MB` | `25` | Rejects bigger input videos |
+| `ADMIN_PASSWORD` | *(empty)* | **Set this if the dashboard is reachable from the internet** |
 
 ## Notes
-- Back up / never share `backend/auth_session/` — it grants access to the linked account.
-- `.reveal` works only when the quoted view-once media is still downloadable.
-- `.song` returns YouTube search details (title, duration, link, thumbnail); it does not download audio.
-- `.yttomp3 <YouTube URL>` sends the video's audio as an MP3. Videos must be public and no longer than 15 minutes; the resulting audio must fit WhatsApp's 16 MB limit.
+
+- Sound stickers only play audio on WhatsApp clients where Meta has rolled the feature out;
+  other clients may show a silent sticker.
+- Use a spare number if you can — unofficial WhatsApp clients can get a number restricted.
+- `server/auth/` contains your WhatsApp login. Never commit or share it.
+
+## Project layout
+
+```
+server/   Express + Baileys bot
+  src/index.js      API + static hosting
+  src/bot.js        WhatsApp connection, pairing, message routing
+  src/commands.js   .as and .alive
+client/   React + Vite + Tailwind dashboard
+```

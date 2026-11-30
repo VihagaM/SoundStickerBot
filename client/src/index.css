@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --color-ink: #0b0f0e;
+  --color-panel: #121917;
+  --color-line: #1f2a27;
+  --color-wa: #25d366;
+  --color-wa-dim: #128c7e;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(37, 211, 102, 0.12), transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, rgba(18, 140, 126, 0.14), transparent 60%),
+    var(--color-ink);
+  color: #e6efec;
+  font-family: var(--font-sans);
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.55); }
+  100% { box-shadow: 0 0 0 10px rgba(37, 211, 102, 0); }
+}
+.pulse-ring { animation: pulse-ring 1.8s ease-out infinite; }
