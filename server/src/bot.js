@@ -3,6 +3,7 @@ import pino from 'pino';
 import makeWASocket, {
   useMultiFileAuthState,
   DisconnectReason,
+  fetchLatestWaWebVersion,
   fetchLatestBaileysVersion,
   Browsers,
   proto,
@@ -29,7 +30,16 @@ export async function startBot() {
 
   try {
     const { state: auth, saveCreds } = await useMultiFileAuthState(config.authDir);
-    const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
+    const liveVersion = await fetchLatestWaWebVersion();
+    let version = liveVersion.version;
+    if (liveVersion.isLatest) {
+      log('info', `Using live WhatsApp Web version ${version.join('.')}`);
+    } else {
+      log('warn', `Could not fetch live WhatsApp Web version${liveVersion.error?.message ? `: ${liveVersion.error.message}` : ''} — falling back to Baileys' version`);
+      const baileysVersion = await fetchLatestBaileysVersion();
+      version = baileysVersion.version;
+      log('warn', `Using Baileys WhatsApp Web version ${version.join('.')}${baileysVersion.isLatest ? '' : ' (bundled fallback)'}`);
+    }
 
     state.status = 'connecting';
     state.qr = null;
@@ -81,7 +91,8 @@ export async function startBot() {
         }
 
         state.status = 'closed';
-        log('warn', `Connection closed (code ${code ?? 'n/a'}) — reconnecting…`);
+        const versionHint = code === 405 ? ' — WhatsApp may have rejected an outdated Web version' : '';
+        log('warn', `Connection closed (code ${code ?? 'n/a'})${versionHint} — reconnecting…`);
         starting = false;
         reconnectTimer = setTimeout(startBot, 3000);
       }

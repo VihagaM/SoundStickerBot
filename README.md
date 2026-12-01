@@ -73,6 +73,8 @@ The session is saved in `server/auth/` so you only link once.
 
 - Sound stickers only play audio on WhatsApp clients where Meta has rolled the feature out;
   other clients may show a silent sticker.
+- The bot fetches the live WhatsApp Web client version when connecting; if that lookup is
+  unavailable, it falls back to the version provided by Baileys.
 - Use a spare number if you can — unofficial WhatsApp clients can get a number restricted.
 - `server/auth/` contains your WhatsApp login. Never commit or share it.
 
