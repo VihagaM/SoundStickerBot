@@ -12,6 +12,7 @@ import { installSoundStickerCodec } from 'wa-sound-sticker';
 import { config } from './config.js';
 import { state, log } from './state.js';
 import { commands, getText } from './commands.js';
+import { handleStickerPackSelection } from './sticker-packs.js';
 
 // Required once so Baileys can encode/decode sound-sticker messages (protobuf field 134)
 installSoundStickerCodec(proto);
@@ -124,7 +125,16 @@ export async function startBot() {
 async function handleMessage(msg) {
   if (!msg.message || msg.key.remoteJid === 'status@broadcast') return;
 
+  const jid = msg.key.remoteJid;
   const text = getText(msg.message).trim();
+  if (!config.ownerOnly || msg.key.fromMe) {
+    const handled = await handleStickerPackSelection({ sock, msg, jid, text });
+    if (handled) {
+      state.stats.commands++;
+      log('info', `Sticker pack selection ${text} from ${jidNumber(msg.key.participant || jid)}`);
+      return;
+    }
+  }
   if (!text.startsWith(config.prefix)) return;
 
   const [rawCmd, ...args] = text.slice(config.prefix.length).trim().split(/\s+/);
@@ -139,7 +149,6 @@ async function handleMessage(msg) {
   }
 
   state.stats.commands++;
-  const jid = msg.key.remoteJid;
   log('info', `${config.prefix}${cmd} from ${jidNumber(msg.key.participant || jid)}`);
   await handler({ sock, msg, jid, args });
 }

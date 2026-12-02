@@ -6,8 +6,8 @@ export const config = {
   port: Number(process.env.PORT) || 3001,
   prefix: process.env.BOT_PREFIX || '.',
   botName: process.env.BOT_NAME || 'Sound Sticker Bot',
-  packName: process.env.STICKER_PACK_NAME || 'Sound Stickers',
-  publisher: process.env.STICKER_PUBLISHER || 'SoundStickerBot',
+  packName: process.env.STICKER_PACK_NAME || 'ChEeNa Sound Stickers',
+  publisher: process.env.STICKER_PUBLISHER || 'ChEeNa',
   // true → only the linked account itself can use commands
   ownerOnly: bool(process.env.OWNER_ONLY, false),
   // max clip length in seconds (library hard-caps at 10)
